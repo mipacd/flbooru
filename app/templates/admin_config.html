@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Configuration{% endblock %}
+{% block content %}
+<div class="form-page config-page">
+  <h2>Configuration</h2>
+  <p class="hint">These settings apply to everyone and take effect immediately.
+    Environment variables provide the defaults; anything changed here overrides them.</p>
+  <form method="post" autocomplete="off">
+    {% for section in sections %}
+      <fieldset class="setting">
+        <legend>{{ section.title }}</legend>
+        {% if section.hint %}<p class="hint">{{ section.hint }}</p>{% endif %}
+        {% if notices.get(section.id) %}
+          <p class="upload-warning">{{ notices[section.id] }}</p>
+        {% endif %}
+        {% for f in section.fields %}
+          <div class="field">
+            {% if f.kind == 'bool' %}
+              <label class="switch-row">
+                <span>{{ f.label }}</span>
+                <span class="switch">
+                  <input type="checkbox" name="{{ f.key }}" {% if shown[f.key] %}checked{% endif %}>
+                  <span class="slider"></span>
+                </span>
+              </label>
+            {% elif f.choices %}
+              <label>{{ f.label }}
+                <select name="{{ f.key }}">
+                  {% for value, text in f.choices %}
+                    <option value="{{ value }}" {% if value | string == shown[f.key] %}selected{% endif %}>{{ text }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+            {% elif f.kind == 'text' %}
+              <label>{{ f.label }}
+                <textarea name="{{ f.key }}" rows="3" maxlength="{{ f.max_length }}">{{ shown[f.key] }}</textarea>
+              </label>
+            {% elif f.kind in ('int', 'float') %}
+              <label>{{ f.label }}
+                <input type="number" name="{{ f.key }}" value="{{ shown[f.key] }}" required
+                       {% if f.min is not none %}min="{{ f.min }}"{% endif %}
+                       {% if f.max is not none %}max="{{ f.max }}"{% endif %}
+                       step="{{ 'any' if f.kind == 'float' else (f.step or 1) }}">
+              </label>
+            {% else %}
+              <label>{{ f.label }}
+                <input type="text" name="{{ f.key }}" value="{{ shown[f.key] }}"
+                       maxlength="{{ f.max_length }}" {% if f.required %}required{% endif %}>
+              </label>
+            {% endif %}
+            {% if errors.get(f.key) %}<p class="field-error">{{ errors[f.key] }}</p>{% endif %}
+            {% if f.hint %}<p class="hint">{{ f.hint }}</p>{% endif %}
+            {% if f.key in modified %}
+              <p class="hint modified">Overrides the environment value: {{ modified[f.key] or '(empty)' }}</p>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </fieldset>
+    {% endfor %}
+    <div class="config-actions">
+      <button type="submit" name="action" value="reset" class="secondary" formnovalidate
+              onclick="return confirm('Reset every setting on this page to its environment default?');">
+        Reset to defaults
+      </button>
+      <button type="submit" name="action" value="save">Save configuration</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

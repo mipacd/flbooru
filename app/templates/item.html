@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "macros.html" import tag_color %}
+{% block title %}{{ m.original_name }}{% endblock %}
+{% block content %}
+<div class="viewer">
+  <aside class="panel">
+    <h3 class="filename">{{ m.original_name }}</h3>
+    <p>{{ m.width }} &times; {{ m.height }}</p>
+    <p class="meta">
+      Uploaded {{ m.uploaded_at.strftime('%Y-%m-%d %H:%M UTC') }}<br>
+      by {{ m.user.username }}
+    </p>
+    {% if m.source_url %}
+      <h4>Source</h4>
+      <p class="source-url">
+        <a href="{{ m.source_url }}" target="_blank" rel="noopener noreferrer">{{ m.source_url }}</a>
+      </p>
+    {% endif %}
+    {% if current_user.is_authenticated %}
+      <form method="post"
+            action="{{ url_for('main.remove_favorite' if is_favorite else 'main.add_favorite', media_id=m.id) }}">
+        <button type="submit">{{ 'Remove from Favorites' if is_favorite else 'Add to Favorites' }}</button>
+      </form>
+    {% endif %}
+    <h4>Tags</h4>
+    {% for category, group in tag_groups %}
+      {% if category %}
+        <h5 class="tag-group-title"{{ tag_color(category.color) }}>{{ category.name }}</h5>
+      {% elif tag_groups | length > 1 %}
+        <h5 class="tag-group-title">Uncategorized</h5>
+      {% endif %}
+      <p class="item-tags">
+        {% for t in group %}<a href="{{ url_for('main.index', tag=t.name) }}"{{ tag_color(t.color) }}>{{ t.name }}</a>{% endfor %}
+      </p>
+    {% else %}
+      <p class="item-tags">none</p>
+    {% endfor %}
+    {% if current_user.is_authenticated and config.SD_ENABLED %}
+      {% set prefill = m.tags | map(attribute='name') | join(', ') %}
+      <p>
+        <a class="generate-from-tags"
+           href="{{ url_for('generate.generate_page', tags=prefill) }}">Generate from Tags</a>
+      </p>
+    {% endif %}
+    {% if m.can_edit(current_user) %}
+      <h4>Edit tags</h4>
+      <form method="post" action="{{ url_for('main.update_tags', media_id=m.id) }}" autocomplete="off">
+        <div class="autocomplete">
+          <input type="text" id="tags" name="tags"
+                 value="{{ m.tags | map(attribute='name') | join(', ') }}">
+          <div id="suggestions" class="suggestions" hidden></div>
+        </div>
+        <div class="tag-actions">
+          {% if autotag_enabled and m.media_type == 'image' %}
+            <button type="button" id="suggest-tags-btn" class="suggest-btn">Suggest Tags</button>
+          {% endif %}
+          <button type="submit">Save tags</button>
+        </div>
+        {% if autotag_enabled and m.media_type == 'image' %}
+          <div id="suggested-tags" class="suggested-tags" hidden></div>
+        {% endif %}
+      </form>
+      <form method="post" action="{{ url_for('main.delete_media', media_id=m.id) }}"
+            onsubmit="return confirm('Delete this file permanently?');">
+        <button type="submit" class="danger">Delete</button>
+      </form>
+    {% endif %}
+    <h4>Download</h4>
+    <ul class="downloads">
+      {% for h in heights %}
+        <li><a href="{{ url_for('main.download', media_id=m.id, res=h) }}">~{{ h }}p ({{ output_width(m, h) }} &times; {{ h }})</a></li>
+      {% endfor %}
+      <li><a href="{{ url_for('main.download', media_id=m.id, res='original') }}">Original ({{ m.width }} &times; {{ m.height }})</a></li>
+    </ul>
+    {% if upscale_heights %}
+      <h4>Upscale (AI)</h4>
+      <ul class="downloads">
+        {% for h in upscale_heights %}
+          <li><a href="{{ url_for('main.upscale_download', media_id=m.id, height=h) }}">~{{ h }}p ({{ output_width(m, h) }} &times; {{ h }})</a></li>
+        {% endfor %}
+      </ul>
+      <p class="hint">Upscaled images are generated on demand and may take a few seconds, especially for larger targets.</p>
+    {% endif %}
+    <p><a href="{{ url_for('main.index') }}">&larr; Back</a></p>
+  </aside>
+  <div class="stage">
+    {% if m.media_type == 'image' %}
+      <img src="{{ url_for('main.media_file', media_id=m.id) }}" alt="{{ m.original_name }}">
+    {% else %}
+      <video src="{{ url_for('main.media_file', media_id=m.id) }}" controls></video>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if autotag_enabled and m.media_type == 'image' and m.can_edit(current_user) %}
+<script>
+  setupSuggestTags(
+    document.getElementById("suggest-tags-btn"),
+    document.getElementById("tags"),
+    document.getElementById("suggested-tags"),
+    async () => {
+      const res = await fetch("{{ url_for('main.suggest_tags_existing', media_id=m.id) }}");
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      return data.tags;
+    }
+  );
+</script>
+{% endif %}
+{% endblock %}

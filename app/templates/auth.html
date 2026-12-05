@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Register' if mode == 'register' else 'Log in' }}{% endblock %}
+{% block content %}
+<div class="form-page">
+  <h2>{{ 'Create an account' if mode == 'register' else 'Log in' }}</h2>
+  <form method="post">
+    <label>Username <input type="text" name="username" required></label>
+    <label>Password <input type="password" name="password" required minlength="8"></label>
+    {% if mode == 'register' %}
+      <label>Confirm password <input type="password" name="confirm_password" required minlength="8"></label>
+    {% endif %}
+    <button type="submit">{{ 'Register' if mode == 'register' else 'Log in' }}</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "macros.html" import tag_color %}
+{% block title %}Edit tag "{{ tag.name }}"{% endblock %}
+{% block content %}
+<div class="form-page tag-page">
+  <h2>Edit tag <span class="tag-name"{{ tag_color(tag.color) }}>{{ tag.name }}</span></h2>
+  <p class="hint">
+    Used on {{ media_count }} file(s).
+    <a href="{{ url_for('main.index', tag=tag.name) }}">View files</a>
+    {% if tag.category %}&middot; Category: <strong{{ tag_color(tag.color) }}>{{ tag.category.name }}</strong>{% endif %}
+  </p>
+  <form method="post" action="{{ url_for('tags.rename_tag', tag_id=tag.id) }}" autocomplete="off">
+    <fieldset class="setting">
+      <legend>Rename</legend>
+      <p class="hint">Changes the tag on every file that uses it.</p>
+      <label>New name
+        <input type="text" name="name" value="{{ tag.name }}" maxlength="64" required>
+      </label>
+      <button type="submit">Rename</button>
+    </fieldset>
+  </form>
+  <form method="post" action="{{ url_for('tags.update_category', tag_id=tag.id) }}" autocomplete="off">
+    <fieldset class="setting">
+      <legend>Category</legend>
+      <p class="hint">Tags in a category share a text color everywhere they are shown.
+        Pick an existing category or create a new one; the color applies to the whole category.</p>
+      <label>Category
+        <select name="category" id="category-select">
+          <option value="" {% if not tag.category %}selected{% endif %}>No category</option>
+          {% for c in categories %}
+            <option value="{{ c.id }}" data-color="{{ c.color }}"
+                    {% if tag.category_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>&hellip;or create a new category
+        <input type="text" name="new_category" id="new-category" maxlength="64"
+               placeholder="e.g. character, artist, style">
+      </label>
+      <label class="color-row">
+        <span>Text color</span>
+        <input type="color" name="color" id="category-color" value="{{ tag.color or default_color }}">
+        <span class="color-preview" id="color-preview"{{ tag_color(tag.color or default_color) }}>{{ tag.name }}</span>
+      </label>
+      <button type="submit">Save category</button>
+    </fieldset>
+  </form>
+  <form method="post" action="{{ url_for('tags.update_associations', tag_id=tag.id) }}" autocomplete="off">
+    <fieldset class="setting">
+      <legend>Associated tags</legend>
+      <p class="hint">These tags are added automatically to every file tagged
+        &ldquo;{{ tag.name }}&rdquo; &mdash; including files that already have it.
+        The link is one-way: files with only the associated tags don't get &ldquo;{{ tag.name }}&rdquo;.</p>
+      <label for="implied-tags">Automatically add</label>
+      <div class="autocomplete">
+        <input type="text" id="implied-tags" name="implied" value="{{ implied_value }}"
+               placeholder="e.g. animal, mammal">
+        <div id="implied-suggestions" class="suggestions" hidden></div>
+      </div>
+      {% if tag.implied_by %}
+        <p class="hint implied-by">Added automatically by:
+          {% for t in tag.implied_by %}
+            <a href="{{ url_for('tags.edit_tag', tag_id=t.id) }}"{{ tag_color(t.color) }}>{{ t.name }}</a>{% if not loop.last %}, {% endif %}
+          {% endfor %}
+        </p>
+      {% endif %}
+      <button type="submit">Save associations</button>
+    </fieldset>
+  </form>
+  <p><a href="{{ url_for('main.index', tag=tag.name) }}">&larr; Back</a></p>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='tag_edit.js') }}"></script>
+{% endblock %}

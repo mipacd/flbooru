@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "macros.html" import tag_color %}
+{% block content %}
+<div class="layout">
+  <aside class="sidebar">
+    <h3>Tags</h3>
+    {% if active_tag or search_query %}<p><a href="{{ url_for(base_endpoint) }}">&larr; Clear filter</a></p>{% endif %}
+    <ul class="tag-list">
+      {% for t in tags %}
+        <li>
+          <a href="{{ url_for(base_endpoint, tag=t.name) }}"
+             class="{{ 'active' if t.name == active_tag else '' }}"{{ tag_color(t.color) }}>{{ t.name }}</a>
+          <span class="count">{{ t.media_count }}</span>
+        </li>
+      {% else %}
+        <li>No tags yet.</li>
+      {% endfor %}
+    </ul>
+  </aside>
+  <main class="gallery">
+    {# Name of the tag being viewed, colored by its category when it is a single known tag #}
+    {% macro focus(name) -%}
+      <span class="tag-name"{{ tag_color(tag_obj.color if tag_obj else None) }}>{{ name }}</span>
+    {%- endmacro %}
+    <h2>
+      {% if favorites %}Favorites{% if search_query %} matching "{{ focus(search_query) }}"{% elif active_tag %} tagged "{{ focus(active_tag) }}"{% endif %}
+      {% elif search_query %}Search results for "{{ focus(search_query) }}"
+      {% elif active_tag %}Tagged "{{ focus(active_tag) }}"
+      {% elif heading %}{{ heading }}
+      {% else %}Recent uploads{% endif %}
+      {% if tag_obj and can_edit_tags %}
+        <a class="tag-edit-link" href="{{ url_for('tags.edit_tag', tag_id=tag_obj.id) }}">Edit tag</a>
+      {% endif %}
+    </h2>
+    {% if search_error %}<p class="search-error">{{ search_error }}</p>{% endif %}
+    <div id="grid" data-mode="{{ page_size }}"
+         data-packed="{{ 'true' if pack_thumbnails else 'false' }}"
+         data-favorites="{{ 'true' if favorites else 'false' }}">
+      <div class="grid-chunk{{ ' packed' if pack_thumbnails else '' }}" data-chunk="0">
+        {% for m in items %}
+          <div class="thumb" data-ratio="{{ m.height / m.width }}">
+            <a href="{{ url_for('main.item', media_id=m.id) }}">
+              <img src="{{ url_for('main.thumb', media_id=m.id) }}" alt="" loading="lazy">
+            </a>
+            {% if m.media_type == 'video' %}<span class="badge">&#9654;</span>{% endif %}
+            <div class="tooltip">
+              {% for t in m.tags %}<span class="pill{% if t.color %} pill-colored{% endif %}"{{ tag_color(t.color) }}>{{ t.name }}</span>
+              {% else %}<span class="no-tags">No tags</span>{% endfor %}
+            </div>
+          </div>
+        {% else %}
+          {% if not search_error %}<p>No files found.</p>{% endif %}
+        {% endfor %}
+      </div>
+    </div>
+    {% if page_size == 'infinite' %}
+      <p id="infinite-status" class="infinite-status" data-has-more="{{ 'true' if has_more else 'false' }}">
+        {% if not has_more and items %}You've reached the end.{% endif %}
+      </p>
+    {% elif pagination and pagination.total_pages > 1 %}
+      <nav class="pagination">
+        {% if pagination.page > 1 %}
+          {% set args = request.args.to_dict() %}
+          {% set _ = args.update({'page': pagination.page - 1}) %}
+          <a href="{{ url_for(request.endpoint, **args) }}">&laquo; Prev</a>
+        {% endif %}
+        <span>Page {{ pagination.page }} of {{ pagination.total_pages }}</span>
+        {% if pagination.page < pagination.total_pages %}
+          {% set args = request.args.to_dict() %}
+          {% set _ = args.update({'page': pagination.page + 1}) %}
+          <a href="{{ url_for(request.endpoint, **args) }}">Next &raquo;</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  </main>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='gallery.js') }}"></script>
+{% endblock %}

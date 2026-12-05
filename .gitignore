@@ -1,0 +1,24 @@
+# Local configuration
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Generated data and local databases
+data/
+*.db
+*.sqlite3
+
+# Model assets are supplied separately. Keep directory placeholders.
+models/**
+!models/.gitkeep
+!models/clip/
+!models/clip/.gitkeep

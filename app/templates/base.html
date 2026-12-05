@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-theme="{{ 'dark' if dark_mode_pref else 'light' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}flbooru{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+  <a href="{{ url_for('main.index') }}" class="brand">flbooru</a>
+  <form class="search"
+        action="{{ url_for('main.favorites' if request.endpoint == 'main.favorites' else 'main.search') }}"
+        method="get" autocomplete="off">
+    <div class="autocomplete">
+      <input type="text" id="search-q" name="q"
+             placeholder='Search... e.g. cat OR dog -sunset before:2024-01-01'
+             value="{{ search_query if search_query is defined else '' }}">
+      <div id="search-suggestions" class="suggestions" hidden></div>
+    </div>
+    <button type="submit">Search</button>
+  </form>
+   <nav>
+    {% set rand_args = {} %}
+    {% if request.args.get('tag') %}{% set _ = rand_args.update({'tag': request.args.get('tag')}) %}{% endif %}
+    {% if request.args.get('q') %}{% set _ = rand_args.update({'q': request.args.get('q')}) %}{% endif %}
+    {% if request.endpoint == 'main.favorites' %}{% set _ = rand_args.update({'favorites': '1'}) %}{% endif %}
+    <a href="{{ url_for('main.random_post', **rand_args) }}">Random</a>
+    {% if current_user.is_authenticated %}
+      <a href="{{ url_for('main.upload') }}">Upload</a>
+      {% if config.SD_ENABLED %}<a href="{{ url_for('generate.generate_page') }}">Generate</a>{% endif %}
+      <div class="user-menu">
+        <button type="button" class="user-menu-trigger">
+          {{ current_user.username }}{% if current_user.is_admin %} (admin){% endif %}
+          <span class="caret">&#9662;</span>
+        </button>
+        <div class="user-menu-dropdown">
+          <a href="{{ url_for('main.favorites') }}">Favorites</a>
+          <a href="{{ url_for('settings.settings_page') }}">Settings</a>
+          {% if current_user.is_admin %}
+            <a href="{{ url_for('admin.config_page') }}">Configuration</a>
+          {% endif %}
+          <a href="{{ url_for('auth.logout') }}">Log out</a>
+        </div>
+      </div>
+    {% else %}
+      <a href="{{ url_for('settings.settings_page') }}">Settings</a>
+      <a href="{{ url_for('auth.login') }}">Log in</a>
+      <a href="{{ url_for('auth.register') }}">Register</a>
+    {% endif %}
+  </nav>
+</header>
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, msg in messages %}
+    <div class="flash flash-{{ category }}">{{ msg }}</div>
+  {% endfor %}
+{% endwith %}
+{% block content %}{% endblock %}
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

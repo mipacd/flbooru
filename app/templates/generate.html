@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Generate{% endblock %}
+{% block content %}
+<div class="generate-page gen-layout" id="gen-layout">
+  <aside class="gen-sidebar" id="gen-sidebar" aria-label="Generation inputs">
+    <div class="gen-sidebar-scroll">
+      <h2>Generate images</h2>
+      <form id="generate-form" class="generate-form" autocomplete="off"
+            data-max-batch="{{ max_batch }}"
+            data-max-dimension="{{ max_dimension }}"
+            data-default-width="{{ default_width }}"
+            data-default-height="{{ default_height }}"
+            data-prefill="{{ prefill_tags }}">
+        <div id="prompts" class="prompts"><!-- prompt blocks are added by JS --></div>
+        <div class="gen-actions">
+          <button type="button" id="add-prompt-btn" class="gen-btn gen-btn-secondary">Add new prompt</button>
+        </div>
+      </form>
+      <section class="presets" id="presets">
+        <div class="presets-header">
+          <h3>
+            <button type="button" id="presets-toggle" class="presets-toggle"
+                    aria-expanded="true" aria-controls="presets-body">
+              <span class="presets-caret" aria-hidden="true">&#9662;</span>
+              <span>Presets</span>
+              <span class="count" id="preset-count"></span>
+            </button>
+          </h3>
+          <button type="button" id="preset-new-btn" class="gen-btn">New preset</button>
+        </div>
+        <div id="presets-body">
+          <p class="hint">Ticked presets apply to every prompt. Each prompt can also pick its own.</p>
+          <p class="hint" id="preset-empty">No presets yet. Create one to add tags to every generation.</p>
+          <ul class="preset-list" id="preset-list"></ul>
+        </div>
+        <div class="upload-form preset-editor" id="preset-editor" hidden>
+          <h4 id="preset-editor-title">New preset</h4>
+          <div id="preset-error" class="upload-warning" hidden></div>
+          <label>Name
+            <input type="text" id="preset-name" maxlength="64">
+          </label>
+          <label for="preset-tags">Tags</label>
+          <div class="autocomplete">
+            <input type="text" id="preset-tags" placeholder="e.g. watercolor, soft_light">
+            <div id="preset-suggestions" class="suggestions" hidden></div>
+          </div>
+          <div id="preset-loras" class="prompt-loras"></div>
+          <label class="switch-row">
+            <span>Add preset tags to output cards</span>
+            <span class="switch">
+              <input type="checkbox" id="preset-add">
+              <span class="slider"></span>
+            </span>
+          </label>
+          <div class="gen-actions">
+            <button type="button" id="preset-cancel-btn" class="gen-btn gen-btn-secondary">Cancel</button>
+            <button type="button" id="preset-save-btn" class="gen-btn">Save preset</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="gen-sidebar-footer">
+      <div id="gen-error" class="upload-warning" hidden></div>
+      <div id="gen-status" class="hint" hidden></div>
+      <div class="gen-actions">
+        <button type="submit" form="generate-form" id="generate-btn" class="gen-btn">Generate</button>
+        <button type="button" id="cancel-btn" class="gen-btn gen-cancel" hidden>Cancel</button>
+        <button type="button" id="save-btn" class="gen-btn" hidden>Add to gallery</button>
+      </div>
+    </div>
+  </aside>
+  <button type="button" id="sidebar-toggle" class="gen-sidebar-toggle"
+          aria-controls="gen-sidebar" aria-expanded="true"
+          aria-label="Hide inputs" title="Hide inputs">
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor"
+            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <main class="gen-results">
+    <p id="gen-empty" class="hint gen-empty">Generated images will appear here.</p>
+    <div id="gen-cards" class="gen-cards"></div>
+  </main>
+</div>
+<div id="lightbox" class="lightbox" hidden>
+  <button type="button" class="lightbox-close" aria-label="Close">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path d="M6 6 L18 18 M18 6 L6 18" stroke="currentColor"
+            stroke-width="2.5" stroke-linecap="round"/>
+    </svg>
+  </button>
+  <img alt="Generated image enlarged">
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='loras.js') }}"></script>
+<script src="{{ url_for('static', filename='presets.js') }}"></script>
+<script src="{{ url_for('static', filename='generate.js') }}"></script>
+{% endblock %}

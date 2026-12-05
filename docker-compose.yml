@@ -1,0 +1,60 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: flbooru
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: flbooru
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flbooru -d flbooru"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  web:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://flbooru:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/flbooru
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
+      DATA_DIR: /data
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      DUPLICATE_DETECTION_ENABLED: "true"
+      DUPLICATE_THRESHOLD: "5"   # max differing bits out of 64; 0 = only exact fingerprint matches
+      UPSCALE_ENABLED: "${UPSCALE_ENABLED:-false}"
+      UPSCALE_MODEL: "fsrcnn"       # fsrcnn | espcn | edsr | lapsrn
+      UPSCALE_MODEL_SCALE: "4"      # must match the .pb file's trained scale
+      UPSCALE_MODEL_DIR: "/models"
+      AUTOTAG_ENABLED: "${AUTOTAG_ENABLED:-false}"
+      AUTOTAG_MODEL_DIR: "/models/clip"
+      AUTOTAG_MAX_SUGGESTIONS: "20"
+      AUTOTAG_MIN_SCORE: "0.01"   # raise to show fewer, more confident tags
+      # ---- Stable Diffusion (txt2img) ----
+      SD_ENABLED: "${SD_ENABLED:-false}"
+      SD_API_URL: "${SD_API_URL:-http://host.docker.internal:7860}"   # base URL; /sdapi/v1/txt2img is appended
+      SD_NEGATIVE_PROMPT: "lowres, blurry, jpeg artifacts, watermark, text, deformed"
+      SD_STEPS: "25"
+      SD_CFG_SCALE: "7.0"
+      SD_SAMPLER_NAME: "Euler a"
+      SD_SCHEDULER: "Automatic"
+      SD_TIMEOUT: "300"          # seconds to wait for the API
+      SD_DEFAULT_WIDTH: "512"
+      SD_DEFAULT_HEIGHT: "512"
+      SD_MAX_DIMENSION: "2048"
+      SD_LORA_TAG_SUGGESTIONS: "20"   # top N ss_tag_frequency tags offered per Lora
+      SD_LORA_WEIGHT: "1"             # weight used in <lora:name:WEIGHT>
+      # ---- Upload by URL ----
+      URL_UPLOAD_MAX_MB: "500"            # largest file fetched from a URL
+      URL_UPLOAD_ALLOW_PRIVATE: "false"   # "true" allows LAN/localhost URLs
+    volumes:
+      - mediadata:/data
+      - ./models:/models:ro
+    ports:
+      - "8000:8000"
+volumes:
+  pgdata:
+  mediadata:

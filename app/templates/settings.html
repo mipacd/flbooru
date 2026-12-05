@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="form-page">
+  <h2>Settings</h2>
+  {% if not current_user.is_authenticated %}
+    <p class="hint">These settings are saved to your browser. Create an account to keep them permanently — they'll be applied automatically when you register.</p>
+  {% endif %}
+  <form method="post" autocomplete="off">
+    <fieldset class="setting">
+      <legend>Appearance</legend>
+      <label class="switch-row">
+        <span>Dark mode</span>
+        <span class="switch">
+          <input type="checkbox" name="dark_mode" {% if dark_mode %}checked{% endif %}>
+          <span class="slider"></span>
+        </span>
+      </label>
+      <label class="switch-row">
+        <span>Pack thumbnails</span>
+        <span class="switch">
+          <input type="checkbox" name="pack_thumbnails" {% if pack_thumbnails %}checked{% endif %}>
+          <span class="slider"></span>
+        </span>
+      </label>
+    </fieldset>
+    <fieldset class="setting">
+      <legend>Pagination</legend>
+      <label>Thumbnails per page
+        <select name="per_page">
+          {% for choice in page_size_choices %}
+            <option value="{{ choice }}" {% if per_page == choice %}selected{% endif %}>
+              {{ 'Infinite scroll' if choice == 'infinite' else choice }}
+            </option>
+          {% endfor %}
+        </select>
+      </label>
+    </fieldset>
+    <fieldset class="setting">
+      <legend>Hidden tags</legend>
+      <p class="hint">Files tagged with any of these won't appear in your gallery.</p>
+      <label>Hidden tags
+        <input type="text" name="hidden_tags" value="{{ hidden_tags }}" placeholder="e.g. private, wip">
+      </label>
+    </fieldset>
+    <button type="submit">Save settings</button>
+  </form>
+</div>
+{% endblock %}

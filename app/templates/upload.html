@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Upload{% endblock %}
+{% block content %}
+<div class="upload-page">
+  <h2>Upload files</h2>
+  <div id="upload-warning" class="upload-warning" hidden></div>
+  <div class="carousel">
+    <button type="button" id="prev-btn" class="nav-arrow" hidden>&#10094;</button>
+    <div id="preview" class="preview">
+      <p class="preview-empty">Choose files below to begin</p>
+    </div>
+    <button type="button" id="next-btn" class="nav-arrow" hidden>&#10095;</button>
+  </div>
+  <p id="carousel-index" class="carousel-index"></p>
+    <form class="upload-form" id="upload-form" method="post" enctype="multipart/form-data"
+        autocomplete="off" data-autotag-enabled="{{ 'true' if config.AUTOTAG_ENABLED else 'false' }}">
+    <div id="tags-container"><!-- one tags input per item, injected by JS --></div>
+    <label>Files
+      <input type="file" id="file-input" name="file" multiple accept="image/*,video/*">
+    </label>
+    <div class="url-row">
+      <label for="url-input">Or add an image or video from a URL</label>
+      <div class="url-controls">
+        <input type="url" id="url-input" name="url" maxlength="2000"
+               placeholder="https://example.com/picture.jpg">
+        <button type="button" id="url-preview-btn">Preview</button>
+      </div>
+      <p id="url-status" class="hint" hidden></p>
+      <input type="hidden" id="url-token" name="url_token">
+    </div>
+    <button type="submit">Upload</button>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='upload.js') }}"></script>
+{% endblock %}

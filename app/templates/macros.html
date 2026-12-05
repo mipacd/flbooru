@@ -1,0 +1,4 @@
+{# Shared snippets for showing tags with their category color. #}
+{% macro tag_color(color) -%}
+{% if color %} style="color: {{ color }}"{% endif %}
+{%- endmacro %}
